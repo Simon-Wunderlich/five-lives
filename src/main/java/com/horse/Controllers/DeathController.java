@@ -1,0 +1,34 @@
+package com.horse.Controllers;
+
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+
+public class DeathController {
+    public DeathController() {
+        ServerLivingEntityEvents.AFTER_DEATH.register(this::onDeath);
+        ServerPlayerEvents.AFTER_RESPAWN.register(this::onRespawn);
+    }
+
+    private void onRespawn(ServerPlayer player, ServerPlayer player1, boolean b) {
+        PlayerController deadPlayerController = new PlayerController(player);
+        deadPlayerController.showLifeStageTitle();
+
+    }
+
+    public void onDeath(LivingEntity entity, DamageSource damageSource) {
+        if (!(entity instanceof Player))
+            return;
+
+        PlayerController deadPlayerController = new PlayerController((ServerPlayer)entity);
+
+        deadPlayerController.subtractLife();
+        if (!(damageSource.getEntity() instanceof Player))
+            return;
+
+        PlayerController killerPlayerController = new PlayerController((ServerPlayer)damageSource.getEntity());
+    }
+}
