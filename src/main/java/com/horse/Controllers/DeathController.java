@@ -1,5 +1,6 @@
 package com.horse.Controllers;
 
+import com.horse.Controllers.PlayerControllers.PlayerController;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +15,8 @@ public class DeathController {
     }
 
     private void onRespawn(ServerPlayer player, ServerPlayer player1, boolean b) {
-        PlayerController deadPlayerController = new PlayerController(player);
+        PlayerFactory playerFactory = new PlayerFactory();
+        PlayerController deadPlayerController = playerFactory.build(player);
         deadPlayerController.showLifeStageTitle();
 
     }
@@ -22,13 +24,14 @@ public class DeathController {
     public void onDeath(LivingEntity entity, DamageSource damageSource) {
         if (!(entity instanceof Player))
             return;
-
-        PlayerController deadPlayerController = new PlayerController((ServerPlayer)entity);
+        PlayerFactory playerFactory = new PlayerFactory();
+        PlayerController deadPlayerController = playerFactory.build((ServerPlayer)entity);
 
         deadPlayerController.subtractLife();
         if (!(damageSource.getEntity() instanceof Player))
             return;
 
-        PlayerController killerPlayerController = new PlayerController((ServerPlayer)damageSource.getEntity());
+        PlayerController killerPlayerController = playerFactory.build((ServerPlayer)damageSource.getEntity());
+        killerPlayerController.onKill(deadPlayerController);
     }
 }

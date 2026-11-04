@@ -1,5 +1,6 @@
-package com.horse.Controllers;
+package com.horse.Controllers.PlayerControllers;
 
+import com.horse.Controllers.PlayerDataController;
 import com.horse.Models.LifeStage;
 import com.horse.Models.PlayerRecord;
 import net.minecraft.network.chat.Component;
@@ -10,20 +11,19 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.UserBanList;
 import net.minecraft.server.players.UserBanListEntry;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Date;
 
-public class PlayerController {
+public abstract class PlayerController {
     private final ServerPlayer player;
     private final PlayerRecord playerRecord;
 
-    public PlayerController(ServerPlayer player) {
+    public PlayerController(ServerPlayer player, PlayerRecord playerRecord) {
         this.player = player;
-
-        playerRecord = PlayerDataController.initialiseData(player);
+        this.playerRecord = playerRecord;
     }
+
+    public abstract void onKill(PlayerController victim);
 
     public void subtractLife() {
         playerRecord.lives -= 1;

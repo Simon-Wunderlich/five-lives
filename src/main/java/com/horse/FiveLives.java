@@ -1,21 +1,21 @@
 package com.horse;
 
 import com.horse.Controllers.DeathController;
-import com.horse.Controllers.PlayerController;
+import com.horse.Controllers.PlayerFactory;
 import net.fabricmc.api.ModInitializer;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.resources.Identifier;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class FiveLives implements ModInitializer {
 	public static final String MOD_ID = "5-lives";
 
 	@Override
 	public void onInitialize() {
-		ServerPlayerEvents.JOIN.register(PlayerController::new);
+		ServerPlayerEvents.JOIN.register(player -> {
+			PlayerFactory playerFactory = new PlayerFactory();
+			playerFactory.build(player);
+		});
 		new DeathController();
 	}
 
