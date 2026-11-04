@@ -9,7 +9,7 @@ public class PlayerFactory {
         PlayerRecord playerRecord = PlayerDataController.initialiseData(player);
 
         if (playerRecord.isTraitor)
-            return new TraitorPlayerController(player, playerRecord);
+            return new TraitorController(player, playerRecord);
 
         return switch (playerRecord.lifeStage) {
             case Red -> new RedPlayerController(player, playerRecord);

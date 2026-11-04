@@ -7,5 +7,7 @@ public class RedPlayerController extends PlayerController {
     public RedPlayerController(ServerPlayer player, PlayerRecord playerRecord) {
         super(player, playerRecord);
     }
-    public void onKill(PlayerController victim){}
+    public void onKill(PlayerController victim){
+        updateLives(1);
+    }
 }

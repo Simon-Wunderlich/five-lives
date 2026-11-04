@@ -27,7 +27,7 @@ public class DeathController {
         PlayerFactory playerFactory = new PlayerFactory();
         PlayerController deadPlayerController = playerFactory.build((ServerPlayer)entity);
 
-        deadPlayerController.subtractLife();
+        deadPlayerController.updateLives(-1);
         if (!(damageSource.getEntity() instanceof Player))
             return;
 

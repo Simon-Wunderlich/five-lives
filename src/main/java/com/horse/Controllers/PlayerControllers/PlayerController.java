@@ -15,8 +15,8 @@ import net.minecraft.server.players.UserBanListEntry;
 import java.util.Date;
 
 public abstract class PlayerController {
-    private final ServerPlayer player;
-    private final PlayerRecord playerRecord;
+    protected final ServerPlayer player;
+    protected final PlayerRecord playerRecord;
 
     public PlayerController(ServerPlayer player, PlayerRecord playerRecord) {
         this.player = player;
@@ -25,8 +25,11 @@ public abstract class PlayerController {
 
     public abstract void onKill(PlayerController victim);
 
-    public void subtractLife() {
-        playerRecord.lives -= 1;
+    // TODO
+    public boolean isSelfDefence(PlayerController other) { return false; }
+
+    public void updateLives(int delta) {
+        playerRecord.lives += delta;
         if (playerRecord.lives < 1) {
             ban();
         }
