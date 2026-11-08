@@ -1,8 +1,11 @@
 package com.horse.Controllers.PlayerControllers;
 
+import com.horse.Controllers.IncentiveController;
 import com.horse.Controllers.PlayerDataController;
+import com.horse.Controllers.Scheduler;
 import com.horse.Models.LifeStage;
 import com.horse.Models.PlayerRecord;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -11,8 +14,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.UserBanList;
 import net.minecraft.server.players.UserBanListEntry;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.Date;
+import java.util.UUID;
 
 public abstract class PlayerController {
     protected final ServerPlayer player;
@@ -21,9 +26,17 @@ public abstract class PlayerController {
     public PlayerController(ServerPlayer player, PlayerRecord playerRecord) {
         this.player = player;
         this.playerRecord = playerRecord;
+
+        IncentiveController incentiveController = new IncentiveController();
+        incentiveController.applyIncentives(this);
+
+        UUID playtimeTrackingUUID = Scheduler.getInstance().registerRecurring((_) -> incrementPlaytime(1), 1, 1);
+
+        ServerPlayerEvents.LEAVE.register(_ -> Scheduler.getInstance().unregister(playtimeTrackingUUID));
     }
 
     public abstract void onKill(PlayerController victim);
+    public PlayerRecord getPlayerRecord() {return playerRecord; }
 
     // TODO
     public boolean isSelfDefence(PlayerController other) { return false; }
@@ -91,5 +104,18 @@ public abstract class PlayerController {
         player.connection.disconnect(
                 net.minecraft.network.chat.Component.literal("You have run out of lives!")
         );
+    }
+
+    public void giveItems(ItemStack stack) {
+        player.getInventory().add(stack);
+    }
+
+    public void sendMessage(Component component) {
+        player.sendSystemMessage(component);
+    }
+
+    public void incrementPlaytime(int duration) {
+        playerRecord.playtime += duration;
+        PlayerDataController.saveRecord(playerRecord);
     }
 }
