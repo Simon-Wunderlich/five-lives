@@ -53,7 +53,6 @@ public class Scheduler {
 
         int ticks = (int)(start_time_mins * 60 * 20);
         while (ticks < 216000) {
-            System.out.println("hello?");
             if (!events.containsKey(ticks))
                 events.put(ticks, new ArrayList<>());
             events.get(ticks).add(event);

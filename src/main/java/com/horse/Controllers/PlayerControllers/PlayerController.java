@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.UserBanList;
@@ -17,7 +18,9 @@ import net.minecraft.server.players.UserBanListEntry;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Date;
+import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 public abstract class PlayerController {
     protected final ServerPlayer player;
@@ -29,9 +32,18 @@ public abstract class PlayerController {
 
         IncentiveController incentiveController = new IncentiveController();
         incentiveController.applyIncentives(this);
+    }
 
+    public void registerPlaytimeEvent() {
         UUID playtimeTrackingUUID = Scheduler.getInstance().registerRecurring((_) -> incrementPlaytime(1), 1, 1);
+        ServerPlayerEvents.LEAVE.register(_ -> Scheduler.getInstance().unregister(playtimeTrackingUUID));
+    }
 
+    public void registerTraitorEvent() {
+        int traitorDelay = 1;
+        if (playerRecord.playtime >= traitorDelay)
+            return;
+        UUID playtimeTrackingUUID = Scheduler.getInstance().register((_) -> determineTraitor(), traitorDelay);
         ServerPlayerEvents.LEAVE.register(_ -> Scheduler.getInstance().unregister(playtimeTrackingUUID));
     }
 
@@ -86,6 +98,20 @@ public abstract class PlayerController {
         );
     }
 
+    public void showTitle(String text, TextColor colour, int duration, boolean isSubtitle) {
+        player.connection.send(new ClientboundSetTitlesAnimationPacket(10, duration * 20, 10));
+        if (!isSubtitle) {
+            player.connection.send(
+                    new ClientboundSetTitleTextPacket(Component.literal(text).withColor(colour))
+            );
+        }
+        else {
+            player.connection.send(
+                    new ClientboundSetSubtitleTextPacket(Component.literal(text).withColor(colour))
+            );
+        }
+    }
+
     public void ban() {
         MinecraftServer server = player.createCommandSourceStack().getServer();
 
@@ -117,5 +143,14 @@ public abstract class PlayerController {
     public void incrementPlaytime(int duration) {
         playerRecord.playtime += duration;
         PlayerDataController.saveRecord(playerRecord);
+    }
+
+    public void determineTraitor() {
+        if (ThreadLocalRandom.current().nextInt(0, 11) != 5)
+            return;
+
+        System.out.println("DETERMINING TRAITOR");
+        TraitorController traitorController = new TraitorController(player, playerRecord);
+        traitorController.assign();
     }
 }

@@ -2,12 +2,16 @@ package com.horse.Controllers;
 
 import com.horse.Controllers.PlayerControllers.PlayerController;
 import com.horse.Models.PlayerRecord;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.ItemLore;
 
 import java.io.IOException;
@@ -19,6 +23,25 @@ import java.util.UUID;
 
 public class IncentiveController {
     private final int MAX_MISSED_SESSIONS = 2;
+
+    public void blockPlacingSpawnEgg() {
+        UseBlockCallback.EVENT.register((player, _, hand, _) -> {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.getItem() instanceof SpawnEggItem) {
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
+
+        UseItemCallback.EVENT.register((player, _, hand) -> {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.getItem() instanceof SpawnEggItem) {
+                return InteractionResult.FAIL;
+            }
+
+            return InteractionResult.PASS;
+        });
+    }
 
     // Run at end of session
     public void shutdown() {
@@ -72,6 +95,7 @@ public class IncentiveController {
         record.pendingRewards = 0;
         record.pendingPunishments = 0;
         record.pendingWarnings = 0;
+        record.isTraitor = false;
         PlayerDataController.saveRecord(record);
     }
 
@@ -96,6 +120,13 @@ public class IncentiveController {
     private void applyPunishments(PlayerController controller, PlayerRecord record) {
         controller.updateLives(-record.pendingPunishments);
 
+        if (record.isTraitor) {
+            controller.sendMessage(Component.literal("You have lost 1 life for failing to clear the traitor curse")
+                    .withStyle(ChatFormatting.BOLD)
+                    .withStyle(ChatFormatting.RED));
+            record.pendingPunishments--;
+        }
+
         if (record.pendingPunishments == 1)
             controller.sendMessage(Component.literal("You have lost 1 life for missing a session")
                     .withStyle(ChatFormatting.BOLD)
@@ -119,6 +150,6 @@ public class IncentiveController {
             else
                 controller.sendMessage(Component.literal("If you miss " + (MAX_MISSED_SESSIONS - record.num_missed_sessions) + " more session" + (MAX_MISSED_SESSIONS - record.num_missed_sessions == 1 ? "" : "s") + " you will lose a life")
                         .withStyle(ChatFormatting.YELLOW));
-        }
     }
+}
 
