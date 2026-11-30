@@ -62,10 +62,8 @@ public class Scheduler {
     }
 
     public void unregister(UUID uuid) {
-        events.forEach((_,v) -> v.forEach(g -> System.out.println(g.uuid)));
         events.replaceAll(
                 (_, v) -> v.stream()
                         .filter(event -> event.uuid != uuid).collect(Collectors.toCollection(ArrayList::new)));
-        events.forEach((_,v) -> v.forEach(g -> System.out.println(g.uuid)));
     }
 }

@@ -4,6 +4,7 @@ import com.horse.Controllers.*;
 import com.horse.Models.LifeStage;
 import com.horse.Models.PlayerRecord;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -11,17 +12,14 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.UserBanList;
-import net.minecraft.server.players.UserBanListEntry;
 import net.minecraft.world.item.ItemStack;
-
-import java.util.Date;
+import net.minecraft.world.level.GameType;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class PlayerController {
     protected final ServerPlayer player;
-    protected final PlayerRecord playerRecord;
+    protected PlayerRecord playerRecord;
     private PlayerTypeController playerTypeController;
 
     public PlayerTypeController getPlayerTypeController() {
@@ -30,7 +28,6 @@ public class PlayerController {
     public PlayerController(ServerPlayer player) {
         this.player = player;
         this.playerRecord = PlayerDataController.initialiseData(player);
-        System.out.println(playerRecord.username + ": " + playerRecord.pendingRewards);
         initialise();
     }
 
@@ -45,6 +42,7 @@ public class PlayerController {
 
         registerPlaytimeEvent();
         registerTraitorEvent();
+        assignNameColour();
     }
 
     public void registerPlaytimeEvent() {
@@ -105,7 +103,7 @@ public class PlayerController {
     public void showLifeStageTitle() {
         player.connection.send(
                 new ClientboundSetTitleTextPacket(
-                        Component.literal("You have " + playerRecord.lives + " lives remaining")
+                        Component.literal(playerRecord.lives + " lives left")
                 )
         );
         player.connection.send(
@@ -138,26 +136,14 @@ public class PlayerController {
 
     public void ban() {
         MinecraftServer server = player.createCommandSourceStack().getServer();
+        player.setGameMode(GameType.SPECTATOR);
 
-        UserBanList banList = server.getPlayerList().getBans();
-
-        UserBanListEntry entry = new UserBanListEntry(
-                player.nameAndId(),
-                new Date(),
-                "Mod/System",
-                null,
-                "You have run out of lives!"
-        );
-
-        banList.add(entry);
-
-        player.connection.disconnect(
-                net.minecraft.network.chat.Component.literal("You have run out of lives!")
-        );
+        server.getPlayerList().broadcastSystemMessage(Component.literal(playerRecord.username + " has run out of lives!")
+                .withStyle(ChatFormatting.BOLD)
+                .withStyle(ChatFormatting.RED), false);
     }
 
     public void giveItems(ItemStack stack) {
-        System.out.println("REWARD FOR ME YAY2");
         player.getInventory().add(stack);
     }
 
@@ -166,6 +152,7 @@ public class PlayerController {
     }
 
     public void incrementPlaytime(int duration) {
+        this.playerRecord = PlayerDataController.initialiseData(player);
         playerRecord.playtime += duration;
         PlayerDataController.saveRecord(playerRecord);
     }

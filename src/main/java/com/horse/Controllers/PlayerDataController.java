@@ -2,6 +2,7 @@ package com.horse.Controllers;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.horse.Models.LifeStage;
 import com.horse.Models.PlayerRecord;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
@@ -55,6 +56,15 @@ public class PlayerDataController {
 
     private static PlayerRecord createRecord(Path path, ServerPlayer player) {
         PlayerRecord record = new PlayerRecord();
+        record.lives = 5;
+        record.lifeStage = LifeStage.Green;
+        record.num_missed_sessions = 0;
+        record.playtime = 0;
+        record.isTraitor = false;
+        record.pendingRewards = 0;
+        record.pendingPunishments = 0;
+        record.pendingWarnings = 0;
+
         record.id = player.getStringUUID();
         record.username = player.getPlainTextName();
 

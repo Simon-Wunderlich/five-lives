@@ -87,7 +87,6 @@ public class IncentiveController {
     public void applyIncentives(PlayerController controller) {
         PlayerRecord record = controller.getPlayerRecord();
 
-        System.out.println(record.pendingRewards + "hi");
         if (record.pendingRewards > 0)
             applyRewards(controller);
 
@@ -105,7 +104,6 @@ public class IncentiveController {
     }
 
     private void applyRewards(PlayerController controller) {
-        System.out.println("REWARD FOR ME YAY");
         ItemStack item = new ItemStack(Items.CAMEL_SPAWN_EGG, 1);
         Component customName = Component.literal("Playtime bonus")
                 .withStyle(ChatFormatting.GOLD)
@@ -114,14 +112,12 @@ public class IncentiveController {
         ItemLore customLore = new ItemLore(List.of(Component.literal("Cash in at spawn to receive your reward")));
         item.set(DataComponents.LORE, customLore);
         controller.giveItems(item);
-        System.out.println("REWARD FOR ME YAY3");
 
         MutableComponent chatMessage = Component.literal("You have received a ");
         chatMessage.append(Component.literal("playtime bonus")
                 .withStyle(ChatFormatting.GOLD)
                 .withStyle(ChatFormatting.BOLD));
         chatMessage.append(Component.literal(" for playing over 2 hours. Cash it in at spawn to claim your reward"));
-        System.out.println("REWARD FOR ME YAY4");
         controller.sendMessage(chatMessage);
     }
 
