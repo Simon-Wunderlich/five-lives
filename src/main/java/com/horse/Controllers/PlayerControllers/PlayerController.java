@@ -1,8 +1,6 @@
 package com.horse.Controllers.PlayerControllers;
 
-import com.horse.Controllers.IncentiveController;
-import com.horse.Controllers.PlayerDataController;
-import com.horse.Controllers.Scheduler;
+import com.horse.Controllers.*;
 import com.horse.Models.LifeStage;
 import com.horse.Models.PlayerRecord;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -18,20 +16,35 @@ import net.minecraft.server.players.UserBanListEntry;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Date;
-import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-public abstract class PlayerController {
+public class PlayerController {
     protected final ServerPlayer player;
     protected final PlayerRecord playerRecord;
+    private PlayerTypeController playerTypeController;
 
-    public PlayerController(ServerPlayer player, PlayerRecord playerRecord) {
+    public PlayerTypeController getPlayerTypeController() {
+        return playerTypeController;
+    }
+    public PlayerController(ServerPlayer player) {
         this.player = player;
-        this.playerRecord = playerRecord;
+        this.playerRecord = PlayerDataController.initialiseData(player);
+        System.out.println(playerRecord.username + ": " + playerRecord.pendingRewards);
+        initialise();
+    }
 
+    public void initialise() {
+        PlayerFactory playerFactory = new PlayerFactory();
+        this.playerTypeController = playerFactory.build(playerRecord, this);
+    }
+
+    public void onJoin() {
         IncentiveController incentiveController = new IncentiveController();
         incentiveController.applyIncentives(this);
+
+        registerPlaytimeEvent();
+        registerTraitorEvent();
     }
 
     public void registerPlaytimeEvent() {
@@ -40,18 +53,25 @@ public abstract class PlayerController {
     }
 
     public void registerTraitorEvent() {
-        int traitorDelay = 1;
+        int traitorDelay = 10;
         if (playerRecord.playtime >= traitorDelay)
             return;
-        UUID playtimeTrackingUUID = Scheduler.getInstance().register((_) -> determineTraitor(), traitorDelay);
+        UUID playtimeTrackingUUID = Scheduler.getInstance().register((_) -> determineTraitor(true), traitorDelay);
         ServerPlayerEvents.LEAVE.register(_ -> Scheduler.getInstance().unregister(playtimeTrackingUUID));
     }
 
-    public abstract void onKill(PlayerController victim);
+    public void onKill(PlayerController victim) {
+        playerTypeController.onKill(victim);
+    }
     public PlayerRecord getPlayerRecord() {return playerRecord; }
 
-    // TODO
-    public boolean isSelfDefence(PlayerController other) { return false; }
+    public void assignNameColour() {
+        MinecraftServer server = player.level().getServer();
+
+        ScoreboardController scoreboardController = new ScoreboardController(server);
+        String teamName = playerTypeController.getTeamName();
+        scoreboardController.addToTeam(player, teamName);
+    }
 
     public void updateLives(int delta) {
         playerRecord.lives += delta;
@@ -67,6 +87,10 @@ public abstract class PlayerController {
         if (playerRecord.lifeStage != previousStage){
             showLifeStageTitle();
         }
+
+        PlayerFactory playerFactory = new PlayerFactory();
+        this.playerTypeController = playerFactory.build(playerRecord, this);
+        assignNameColour();
     }
 
     public void determineLifeStage() {
@@ -133,6 +157,7 @@ public abstract class PlayerController {
     }
 
     public void giveItems(ItemStack stack) {
+        System.out.println("REWARD FOR ME YAY2");
         player.getInventory().add(stack);
     }
 
@@ -145,12 +170,12 @@ public abstract class PlayerController {
         PlayerDataController.saveRecord(playerRecord);
     }
 
-    public void determineTraitor() {
-        if (ThreadLocalRandom.current().nextInt(0, 11) != 5)
+    public void determineTraitor(boolean random) {
+        if (random && ThreadLocalRandom.current().nextInt(0, 11) != 5)
             return;
 
-        System.out.println("DETERMINING TRAITOR");
-        TraitorController traitorController = new TraitorController(player, playerRecord);
+        TraitorController traitorController = new TraitorController(playerTypeController.getTeamName(), this);
         traitorController.assign();
+        this.playerTypeController = traitorController;
     }
 }

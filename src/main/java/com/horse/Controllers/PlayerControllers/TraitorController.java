@@ -8,32 +8,38 @@ import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.level.ServerPlayer;
 
-public class TraitorController extends PlayerController {
-    public TraitorController(ServerPlayer player, PlayerRecord playerRecord) {
-        super(player, playerRecord);
+public class TraitorController extends PlayerTypeController {
+    private final String team;
+    public TraitorController(String team, PlayerController playerController) {
+        this.team = team;
+        super(playerController);
     }
 
     public void assign() {
-        playerRecord.isTraitor = true;
+        playerController.playerRecord.isTraitor = true;
 
-        PlayerDataController.saveRecord(playerRecord);
+        PlayerDataController.saveRecord(playerController.playerRecord);
 
-        showTitle("You are a traitor!", TextColor.DARK_RED, 5, false);
-        showTitle("You must kill 1 player before the end of the session or you will lose a life", TextColor.WHITE, 5, true);
+        playerController.showTitle("You are a traitor!", TextColor.DARK_RED, 5, false);
+        playerController.showTitle("You must kill 1 player before the end of the session or you will lose a life", TextColor.WHITE, 5, true);
     }
 
     public void onKill(PlayerController victim){
-        playerRecord.isTraitor = false;
-        player.connection.send(
+        playerController.playerRecord.isTraitor = false;
+        playerController.player.connection.send(
                 new ClientboundSetTitleTextPacket(
                         Component.literal("Cured!")
                 )
         );
-        player.connection.send(
+        playerController.player.connection.send(
                 new ClientboundSetSubtitleTextPacket(
                         Component.literal("You are no longer a traitor")
                 )
         );
-        PlayerDataController.saveRecord(playerRecord);
+        PlayerDataController.saveRecord(playerController.playerRecord);
+    }
+
+    public String getTeamName() {
+        return team;
     }
 }

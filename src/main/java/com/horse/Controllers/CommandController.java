@@ -1,0 +1,145 @@
+package com.horse.Controllers;
+
+import com.horse.Controllers.PlayerControllers.PlayerController;
+import com.horse.Models.PlayerRecord;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.List;
+
+public class CommandController {
+    public void initialise() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> {
+            dispatcher.register(
+                    Commands.literal("gift_life")
+                            .then(Commands.argument("name", EntityArgument.player())
+                            .executes(this::gift_life))
+            );
+        });
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> {
+            dispatcher.register(
+                    Commands.literal("assign_traitor")
+                            .then(Commands.argument("traitor", EntityArgument.player())
+                            .executes(this::assign_traitor))
+            );
+        });
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> {
+            dispatcher.register(
+                    Commands.literal("simulate_session")
+                            .executes(this::simulate_session)
+            );
+        });
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> {
+            dispatcher.register(
+                    Commands.literal("grant_reward")
+                            .then(Commands.argument("player", EntityArgument.player())
+                                    .executes(this::grant_reward))
+            );
+        });
+    }
+
+    public int gift_life(CommandContext<CommandSourceStack> context) {
+        ServerPlayer beneficiary;
+        try {
+            beneficiary = EntityArgument.getPlayer(context, "name");
+        }
+        catch (Exception e) {
+            context.getSource().sendFailure(
+                    Component.literal("Player doesn't exist!")
+            );
+            return 0;
+        }
+
+        ServerPlayer player = context.getSource().getPlayer();
+
+        PlayerController beneficiaryController = new PlayerController(beneficiary);
+        PlayerController playerController = new PlayerController(player);
+
+        if (beneficiaryController.getPlayerRecord().lives == 0) {
+            context.getSource().sendFailure(
+                    Component.literal("Player is already dead!")
+            );
+            return 0;
+        }
+
+        if (beneficiary.getUUID() == player.getUUID()) {
+            context.getSource().sendFailure(
+                    Component.literal("You can't give yourself a life!")
+            );
+            return 0;
+        }
+
+        playerController.updateLives(-1);
+        beneficiaryController.updateLives(1);
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public int assign_traitor(CommandContext<CommandSourceStack> context) {
+        ServerPlayer traitor;
+        try {
+            traitor = EntityArgument.getPlayer(context, "traitor");
+        }
+        catch (Exception e) {
+            context.getSource().sendFailure(
+                    Component.literal("Player doesn't exist!")
+            );
+            return 0;
+        }
+
+        PlayerController playerController = new PlayerController(traitor);
+        playerController.determineTraitor(false);
+
+        context.getSource().sendSuccess(
+                () -> Component.literal(playerController.getPlayerRecord().username + " has been made a traitor"),
+                false
+        );
+        return 1;
+    }
+
+    public int simulate_session(CommandContext<CommandSourceStack> context) {
+        IncentiveController incentiveController = new IncentiveController();
+        incentiveController.shutdown();
+
+        List<ServerPlayer> players = context.getSource().getServer().getPlayerList().getPlayers();
+        for (ServerPlayer player : players) {
+            PlayerController playerController = new PlayerController(player);
+            incentiveController.applyIncentives(playerController);
+        }
+
+        return 1;
+    }
+
+    public int grant_reward(CommandContext<CommandSourceStack> context) {
+        ServerPlayer player;
+        try {
+            player = EntityArgument.getPlayer(context, "player");
+        }
+        catch (Exception e) {
+            context.getSource().sendFailure(
+                    Component.literal("Player doesn't exist!")
+            );
+            return 0;
+        }
+
+        PlayerController playerController = new PlayerController(player);
+        PlayerRecord playerRecord = playerController.getPlayerRecord();
+        playerRecord.pendingRewards += 1;
+        PlayerDataController.saveRecord(playerRecord);
+
+        context.getSource().sendSuccess(
+                () -> Component.literal("Player will be given a reward when the session is simulated"),
+                false
+        );
+        return 1;
+        }
+}

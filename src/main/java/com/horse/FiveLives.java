@@ -1,10 +1,7 @@
 package com.horse;
 
-import com.horse.Controllers.DeathController;
-import com.horse.Controllers.IncentiveController;
+import com.horse.Controllers.*;
 import com.horse.Controllers.PlayerControllers.PlayerController;
-import com.horse.Controllers.PlayerFactory;
-import com.horse.Controllers.Scheduler;
 import net.fabricmc.api.ModInitializer;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -28,14 +25,15 @@ public class FiveLives implements ModInitializer {
 		});
 
 		ServerPlayerEvents.JOIN.register(player -> {
-			PlayerFactory playerFactory = new PlayerFactory();
-			PlayerController playerController  = playerFactory.build(player);
-			playerController.registerPlaytimeEvent();
-			playerController.registerTraitorEvent();
+			PlayerController playerController  = new PlayerController(player);
+			playerController.onJoin();
 		});
 
 		IncentiveController incentiveController = new IncentiveController();
 		incentiveController.blockPlacingSpawnEgg();
+
+		CommandController commandController = new CommandController();
+		commandController.initialise();
 	}
 
 	public static Identifier id(String path) {

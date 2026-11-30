@@ -3,12 +3,16 @@ package com.horse.Controllers.PlayerControllers;
 import com.horse.Models.PlayerRecord;
 import net.minecraft.server.level.ServerPlayer;
 
-public class RedPlayerController extends PlayerController {
+public class RedPlayerController extends PlayerTypeController {
+    public RedPlayerController(PlayerController playerController) {
+        super(playerController);
+    }
 
-    public RedPlayerController(ServerPlayer player, PlayerRecord playerRecord) {
-        super(player, playerRecord);
-    }
+    public String getTeamName() { return "red";}
+
     public void onKill(PlayerController victim){
-        updateLives(1);
+        playerController.updateLives(1);
     }
+
+
 }

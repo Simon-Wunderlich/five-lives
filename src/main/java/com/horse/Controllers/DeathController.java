@@ -15,8 +15,7 @@ public class DeathController {
     }
 
     private void onRespawn(ServerPlayer player, ServerPlayer player1, boolean b) {
-        PlayerFactory playerFactory = new PlayerFactory();
-        PlayerController deadPlayerController = playerFactory.build(player);
+        PlayerController deadPlayerController = new PlayerController(player);
         deadPlayerController.showLifeStageTitle();
 
     }
@@ -24,14 +23,13 @@ public class DeathController {
     public void onDeath(LivingEntity entity, DamageSource damageSource) {
         if (!(entity instanceof Player))
             return;
-        PlayerFactory playerFactory = new PlayerFactory();
-        PlayerController deadPlayerController = playerFactory.build((ServerPlayer)entity);
+        PlayerController deadPlayerController = new PlayerController((ServerPlayer)entity);
 
         deadPlayerController.updateLives(-1);
         if (!(damageSource.getEntity() instanceof Player))
             return;
 
-        PlayerController killerPlayerController = playerFactory.build((ServerPlayer)damageSource.getEntity());
+        PlayerController killerPlayerController = new PlayerController((ServerPlayer)damageSource.getEntity());
         killerPlayerController.onKill(deadPlayerController);
     }
 }
