@@ -42,6 +42,12 @@ public class PlayerController {
 
         registerPlaytimeEvent();
         registerTraitorEvent();
+        determineLifeStage();
+        System.out.println(playerRecord.lives);
+        System.out.println(playerRecord.lifeStage);
+        if (playerRecord.lives < 1) {
+            ban();
+        }
         assignNameColour();
     }
 
@@ -92,12 +98,20 @@ public class PlayerController {
     }
 
     public void determineLifeStage() {
-        if (playerRecord.lives >= 4)
+        if (playerRecord.lives >= 4) {
             playerRecord.lifeStage = LifeStage.Green;
-        else if (playerRecord.lives >= 2)
+            playerTypeController = new GreenPlayerController(this);
+        }
+        else if (playerRecord.lives >= 2) {
             playerRecord.lifeStage = LifeStage.Yellow;
-        else
+            playerTypeController = new YellowPlayerController(this);
+        }
+        else {
             playerRecord.lifeStage = LifeStage.Red;
+            playerTypeController = new RedPlayerController(this);
+        }
+
+        PlayerDataController.saveRecord(playerRecord);
     }
 
     public void showLifeStageTitle() {
@@ -108,7 +122,7 @@ public class PlayerController {
         );
         player.connection.send(
                 new ClientboundSetSubtitleTextPacket(
-                        Component.literal("You are have a " + playerRecord.lifeStage.name().toLowerCase() + " name")
+                        Component.literal("You have a " + playerRecord.lifeStage.name().toLowerCase() + " name")
                                 .withColor(
                                         playerRecord.lifeStage == LifeStage.Green
                                         ? TextColor.GREEN
@@ -158,6 +172,9 @@ public class PlayerController {
     }
 
     public void determineTraitor(boolean random) {
+        this.playerRecord = PlayerDataController.initialiseData(player);
+        if (playerRecord.lives < 1)
+            return;
         if (random && ThreadLocalRandom.current().nextInt(0, 11) != 5)
             return;
 

@@ -45,22 +45,9 @@ public class IncentiveController {
 
     // Run at end of session
     public void shutdown() {
-        Path dir = Path.of("");
-        String glob = "*.json";
-
-        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, glob)) {
-            for (Path entry : stream) {
-                String filename = entry.getFileName().toString();
-                try {
-                    UUID.fromString(filename.replace(".json", ""));
-                    PlayerRecord record = PlayerDataController.loadData(filename);
-                    assert record != null;
-                    judgePlaytime(record);
-                }
-                catch (Exception _){}
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
+        List<PlayerRecord> playerRecords = PlayerDataController.loadAllData();
+        for(PlayerRecord record : playerRecords) {
+            judgePlaytime(record);
         }
     }
 
@@ -71,8 +58,7 @@ public class IncentiveController {
             else
                 player.pendingWarnings += 1;
             player.num_missed_sessions += 1;
-            //TODO uncomment this guy
-//            player.pendingRewards = 0;
+            player.pendingRewards = 0;
         }
         else if (player.playtime > 120)
             player.pendingRewards += 1;
@@ -86,15 +72,16 @@ public class IncentiveController {
 
     public void applyIncentives(PlayerController controller) {
         PlayerRecord record = controller.getPlayerRecord();
+        if (record.lives > 0) {
+            if (record.pendingRewards > 0)
+                applyRewards(controller);
 
-        if (record.pendingRewards > 0)
-            applyRewards(controller);
+            if (record.pendingWarnings > 0)
+                applyWarnings(controller, record);
 
-        if (record.pendingWarnings > 0)
-            applyWarnings(controller, record);
-
-        if (record.pendingPunishments > 0)
-            applyPunishments(controller, record);
+            if (record.pendingPunishments > 0)
+                applyPunishments(controller, record);
+        }
 
         record.pendingRewards = 0;
         record.pendingPunishments = 0;

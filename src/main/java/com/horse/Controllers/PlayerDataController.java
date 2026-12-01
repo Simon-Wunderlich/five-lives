@@ -10,9 +10,11 @@ import org.slf4j.LoggerFactory;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.*;
 
 public class PlayerDataController {
     private static final Logger log = LoggerFactory.getLogger(PlayerDataController.class);
@@ -54,16 +56,50 @@ public class PlayerDataController {
         return null;
     }
 
+    public static List<PlayerRecord> loadAllData() {
+        Path dir = Path.of("");
+        String glob = "*.json";
+        List<PlayerRecord> playerRecords = new ArrayList<>();
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, glob)) {
+            for (Path entry : stream) {
+                String filename = entry.getFileName().toString();
+                try {
+                    UUID.fromString(filename.replace(".json", ""));
+                    PlayerRecord record = PlayerDataController.loadData(filename);
+                    assert record != null;
+                    playerRecords.add(record);
+                }
+                catch (Exception _){}
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return playerRecords;
+    }
+
+    private static int getModeLives() {
+        List<PlayerRecord> playerRecords = loadAllData();
+        Map<Integer, Integer> frequencies = new HashMap<>();
+        for (PlayerRecord record : playerRecords) {
+            if (!frequencies.containsKey(record.lives))
+                frequencies.put(record.lives, 0);
+            frequencies.put(record.lives, frequencies.get(record.lives) + 1);
+        }
+        Map.Entry<Integer, Integer> modeLife = Map.entry(5,0);
+        for (Map.Entry<Integer, Integer> entry : frequencies.entrySet()) {
+            if (entry.getValue() > modeLife.getValue())
+                modeLife = entry;
+            else if (entry.getValue().equals(modeLife.getValue()) && entry.getKey() > modeLife.getKey())
+                modeLife = entry;
+        }
+        return modeLife.getKey();
+    }
+
     private static PlayerRecord createRecord(Path path, ServerPlayer player) {
         PlayerRecord record = new PlayerRecord();
-        record.lives = 5;
-        record.lifeStage = LifeStage.Green;
-        record.num_missed_sessions = 0;
-        record.playtime = 0;
-        record.isTraitor = false;
-        record.pendingRewards = 0;
-        record.pendingPunishments = 0;
-        record.pendingWarnings = 0;
+
+        record.lives = getModeLives();
 
         record.id = player.getStringUUID();
         record.username = player.getPlainTextName();

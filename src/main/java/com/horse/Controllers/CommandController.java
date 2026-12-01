@@ -3,6 +3,7 @@ package com.horse.Controllers;
 import com.horse.Controllers.PlayerControllers.PlayerController;
 import com.horse.Models.PlayerRecord;
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -40,10 +41,11 @@ public class CommandController {
 
         CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> {
             dispatcher.register(
-                    Commands.literal("grant_reward")
+                    Commands.literal("set_playtime")
                             .then(Commands.argument("player", EntityArgument.player())
-                                    .executes(this::grant_reward))
-            );
+                                    .then(Commands.argument("minutes", IntegerArgumentType.integer())
+                                    .executes(this::set_playtime))
+            ));
         });
     }
 
@@ -119,7 +121,7 @@ public class CommandController {
         return 1;
     }
 
-    public int grant_reward(CommandContext<CommandSourceStack> context) {
+    public int set_playtime(CommandContext<CommandSourceStack> context) {
         ServerPlayer player;
         try {
             player = EntityArgument.getPlayer(context, "player");
@@ -131,13 +133,15 @@ public class CommandController {
             return 0;
         }
 
+        int playtime = IntegerArgumentType.getInteger(context, "minutes");
+
         PlayerController playerController = new PlayerController(player);
         PlayerRecord playerRecord = playerController.getPlayerRecord();
-        playerRecord.pendingRewards += 1;
+        playerRecord.playtime = playtime;
         PlayerDataController.saveRecord(playerRecord);
 
         context.getSource().sendSuccess(
-                () -> Component.literal("Player will be given a reward when the session is simulated"),
+                () -> Component.literal("Playtime set to " + playtime + " minutes"),
                 false
         );
         return 1;
