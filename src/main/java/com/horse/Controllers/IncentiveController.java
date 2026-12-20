@@ -14,12 +14,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.ItemLore;
 
-import java.io.IOException;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.UUID;
 
 public class IncentiveController {
     private final int MAX_MISSED_SESSIONS = 2;
@@ -47,21 +42,23 @@ public class IncentiveController {
     public void shutdown() {
         List<PlayerRecord> playerRecords = PlayerDataController.loadAllData();
         for(PlayerRecord record : playerRecords) {
+            System.out.println(record.username);
             judgePlaytime(record);
         }
     }
 
     private void judgePlaytime(PlayerRecord player) {
+        player.totalPlaytime += player.playtime;
         if (player.playtime < 60) {
             if (player.num_missed_sessions >= 2)
                 player.pendingPunishments += 1;
             else
                 player.pendingWarnings += 1;
             player.num_missed_sessions += 1;
-            player.pendingRewards = 0;
+            player.pendingRewards.clear();
         }
-        else if (player.playtime > 120)
-            player.pendingRewards += 1;
+        else if (player.playtime >= 120)
+            player.pendingRewards.add(calculateRewardTier(player));
 
         if (player.isTraitor)
             player.pendingPunishments += 1;
@@ -70,11 +67,20 @@ public class IncentiveController {
         PlayerDataController.saveRecord(player);
     }
 
+    private String calculateRewardTier(PlayerRecord player) {
+        if (player.totalPlaytime < 5 * 60)
+            return "I";
+        if (player.totalPlaytime < 10 * 60)
+            return "II";
+        return "III";
+    }
+
     public void applyIncentives(PlayerController controller) {
         PlayerRecord record = controller.getPlayerRecord();
         if (record.lives > 0) {
-            if (record.pendingRewards > 0)
-                applyRewards(controller);
+            for (String tier : record.pendingRewards) {
+                applyRewards(controller, tier);
+            }
 
             if (record.pendingWarnings > 0)
                 applyWarnings(controller, record);
@@ -83,20 +89,22 @@ public class IncentiveController {
                 applyPunishments(controller, record);
         }
 
-        record.pendingRewards = 0;
+        record.pendingRewards.clear();
         record.pendingPunishments = 0;
         record.pendingWarnings = 0;
         record.isTraitor = false;
         PlayerDataController.saveRecord(record);
     }
 
-    private void applyRewards(PlayerController controller) {
-        ItemStack item = new ItemStack(Items.CAMEL_SPAWN_EGG, 1);
-        Component customName = Component.literal("Playtime bonus")
-                .withStyle(ChatFormatting.GOLD)
-                .withStyle(ChatFormatting.BOLD);
+    private void applyRewards(PlayerController controller, String tier) {
+        ItemStack item = new ItemStack(Items.TRIAL_KEY, 1);
+        Component customName = Component.literal(ChatFormatting.stripFormatting("Playtime Reward Key"))
+                .withStyle(style -> style.withItalic(false))
+                .withStyle(ChatFormatting.YELLOW);
         item.set(DataComponents.CUSTOM_NAME, customName);
-        ItemLore customLore = new ItemLore(List.of(Component.literal("Cash in at spawn to receive your reward")));
+        ItemLore customLore = new ItemLore(List.of(Component.literal("Tier " + tier)
+                .withStyle(style -> style.withItalic(false))
+                .withStyle(ChatFormatting.GRAY)));
         item.set(DataComponents.LORE, customLore);
         controller.giveItems(item);
 

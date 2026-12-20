@@ -66,4 +66,6 @@ public class Scheduler {
                 (_, v) -> v.stream()
                         .filter(event -> event.uuid != uuid).collect(Collectors.toCollection(ArrayList::new)));
     }
+
+    public int getGame_tick() { return game_tick; }
 }

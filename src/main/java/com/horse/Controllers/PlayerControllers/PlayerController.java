@@ -25,6 +25,7 @@ public class PlayerController {
     public PlayerTypeController getPlayerTypeController() {
         return playerTypeController;
     }
+    public boolean isTraitor() { return playerTypeController instanceof TraitorController; }
     public PlayerController(ServerPlayer player) {
         this.player = player;
         this.playerRecord = PlayerDataController.initialiseData(player);
@@ -181,5 +182,9 @@ public class PlayerController {
         TraitorController traitorController = new TraitorController(playerTypeController.getTeamName(), this);
         traitorController.assign();
         this.playerTypeController = traitorController;
+    }
+
+    public MinecraftServer getServer() {
+        return player.level().getServer();
     }
 }

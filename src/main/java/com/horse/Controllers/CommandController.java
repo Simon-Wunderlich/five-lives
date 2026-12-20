@@ -10,6 +10,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
@@ -145,5 +146,12 @@ public class CommandController {
                 false
         );
         return 1;
-        }
+    }
+    public void execute(String command, MinecraftServer server) {
+        Commands commands = server.getCommands();
+        CommandSourceStack source = server.createCommandSourceStack();
+
+        commands.performPrefixedCommand(source, command);
+
+    }
 }

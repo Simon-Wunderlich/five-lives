@@ -2,7 +2,6 @@ package com.horse.Controllers;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.horse.Models.LifeStage;
 import com.horse.Models.PlayerRecord;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
@@ -20,7 +19,8 @@ public class PlayerDataController {
     private static final Logger log = LoggerFactory.getLogger(PlayerDataController.class);
 
     public static PlayerRecord initialiseData(ServerPlayer player) {
-        String filePath = player.getStringUUID() + ".json";
+        initialiseDirectories();
+        String filePath = "mods/data/users/" + player.getStringUUID() + ".json";
 
         Path path = Paths.get(filePath);
         if (Files.exists(path)) {
@@ -33,10 +33,18 @@ public class PlayerDataController {
         }
     }
 
+    private static void initialiseDirectories() {
+        try{
+            Files.createDirectories(Paths.get("mods/data/users"));
+        }
+        catch (Exception _) {}
+
+    }
+
     public static void saveRecord(PlayerRecord record) {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
-        String filePath = record.id + ".json";
+        String filePath = "mods/data/users/" + record.id + ".json";
         Path path = Paths.get(filePath);
         try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
             gson.toJson(record, writer);
@@ -57,7 +65,7 @@ public class PlayerDataController {
     }
 
     public static List<PlayerRecord> loadAllData() {
-        Path dir = Path.of("");
+        Path dir = Path.of("mods/data/users");
         String glob = "*.json";
         List<PlayerRecord> playerRecords = new ArrayList<>();
 
@@ -66,7 +74,7 @@ public class PlayerDataController {
                 String filename = entry.getFileName().toString();
                 try {
                     UUID.fromString(filename.replace(".json", ""));
-                    PlayerRecord record = PlayerDataController.loadData(filename);
+                    PlayerRecord record = PlayerDataController.loadData("mods/data/users/" +filename);
                     assert record != null;
                     playerRecords.add(record);
                 }

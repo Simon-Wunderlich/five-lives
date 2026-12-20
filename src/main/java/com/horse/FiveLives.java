@@ -32,6 +32,9 @@ public class FiveLives implements ModInitializer {
 		IncentiveController incentiveController = new IncentiveController();
 		incentiveController.blockPlacingSpawnEgg();
 
+		IncentiveDropsController incentiveDropsController = new IncentiveDropsController();
+		incentiveDropsController.register();
+
 		CommandController commandController = new CommandController();
 		commandController.initialise();
 	}
