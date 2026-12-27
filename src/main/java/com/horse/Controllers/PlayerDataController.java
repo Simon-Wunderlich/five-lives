@@ -3,6 +3,7 @@ package com.horse.Controllers;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.horse.Models.PlayerRecord;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +30,10 @@ public class PlayerDataController {
         }
         else {
             log.info("Initialising user");
+            MinecraftServer server = player.level().getServer();
+            CommandController commandController = new CommandController();
+            String command = "/scoreboard players set " + player.getPlainTextName() + " lives 5";
+            commandController.execute(command, server);
             return createRecord(path, player);
         }
     }

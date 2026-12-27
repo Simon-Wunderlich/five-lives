@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
+import javax.swing.text.html.parser.Entity;
 import java.util.List;
 
 public class CommandController {
@@ -48,6 +49,15 @@ public class CommandController {
                                     .executes(this::set_playtime))
             ));
         });
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> {
+            dispatcher.register(
+                    Commands.literal("set_lives")
+                            .then(Commands.argument("name", EntityArgument.player())
+                                    .then(Commands.argument("lives", IntegerArgumentType.integer())
+                                    .executes(this::set_life))
+            ));
+        });
     }
 
     public int gift_life(CommandContext<CommandSourceStack> context) {
@@ -74,6 +84,13 @@ public class CommandController {
             return 0;
         }
 
+        if (playerController.getPlayerRecord().lives == 0) {
+            context.getSource().sendFailure(
+                    Component.literal("You are already dead!")
+            );
+            return 0;
+        }
+
         if (beneficiary.getUUID() == player.getUUID()) {
             context.getSource().sendFailure(
                     Component.literal("You can't give yourself a life!")
@@ -86,6 +103,29 @@ public class CommandController {
 
         return Command.SINGLE_SUCCESS;
     }
+
+    public int set_life(CommandContext<CommandSourceStack> context) {
+        ServerPlayer beneficiary;
+        try {
+            beneficiary = EntityArgument.getPlayer(context, "name");
+        }
+        catch (Exception e) {
+            context.getSource().sendFailure(
+                    Component.literal("Player doesn't exist!")
+            );
+            return 0;
+        }
+
+        PlayerController beneficiaryController = new PlayerController(beneficiary);
+
+        int lives = IntegerArgumentType.getInteger(context, "lives");
+        int deltaLives = lives - beneficiaryController.getPlayerRecord().lives;
+
+        beneficiaryController.updateLives(deltaLives);
+
+        return Command.SINGLE_SUCCESS;
+    }
+
 
     public int assign_traitor(CommandContext<CommandSourceStack> context) {
         ServerPlayer traitor;
@@ -147,11 +187,11 @@ public class CommandController {
         );
         return 1;
     }
+
     public void execute(String command, MinecraftServer server) {
         Commands commands = server.getCommands();
         CommandSourceStack source = server.createCommandSourceStack();
 
         commands.performPrefixedCommand(source, command);
-
     }
 }

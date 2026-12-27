@@ -8,9 +8,8 @@ public class RedPlayerController extends PlayerTypeController {
     public String getTeamName() { return "red";}
 
     public void onKill(PlayerController victim){
-        if (victim.getPlayerTypeController() instanceof YellowPlayerController)
-            return;
-        playerController.updateLives(1);
+        if (victim.getPlayerTypeController() instanceof GreenPlayerController)
+            playerController.updateLives(1);
     }
 
 

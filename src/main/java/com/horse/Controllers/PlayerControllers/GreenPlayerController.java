@@ -6,7 +6,7 @@ public class GreenPlayerController extends PlayerTypeController {
     }
 
     public void onKill(PlayerController victim){
-        if (victim.isTraitor())
+        if (playerController.isTraitor())
             return;
         playerController.updateLives(-1);
     }

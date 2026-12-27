@@ -44,11 +44,6 @@ public class PlayerController {
         registerPlaytimeEvent();
         registerTraitorEvent();
         determineLifeStage();
-        System.out.println(playerRecord.lives);
-        System.out.println(playerRecord.lifeStage);
-        if (playerRecord.lives < 1) {
-            ban();
-        }
         assignNameColour();
     }
 
@@ -58,11 +53,15 @@ public class PlayerController {
     }
 
     public void registerTraitorEvent() {
-        int traitorDelay = 10;
-        if (playerRecord.playtime >= traitorDelay)
+        int traitorDelay = 30;
+        if (playerRecord.traitorChecked)
             return;
-        UUID playtimeTrackingUUID = Scheduler.getInstance().register((_) -> determineTraitor(true), traitorDelay);
-        ServerPlayerEvents.LEAVE.register(_ -> Scheduler.getInstance().unregister(playtimeTrackingUUID));
+        if (Scheduler.getInstance().getGame_tick() < traitorDelay * 60 * 20) {
+            UUID uuid = Scheduler.getInstance().register((_) -> determineTraitor(true), traitorDelay);
+            ServerPlayerEvents.LEAVE.register(_ -> Scheduler.getInstance().unregister(uuid));
+        }
+        else
+            determineTraitor(true);
     }
 
     public void onKill(PlayerController victim) {
@@ -96,6 +95,12 @@ public class PlayerController {
         PlayerFactory playerFactory = new PlayerFactory();
         this.playerTypeController = playerFactory.build(playerRecord, this);
         assignNameColour();
+
+        MinecraftServer server = player.level().getServer();
+        CommandController commandController = new CommandController();
+        String command = "/scoreboard players set " + playerRecord.username + " lives " + playerRecord.lives;
+        commandController.execute(command, server);
+
     }
 
     public void determineLifeStage() {
@@ -173,15 +178,22 @@ public class PlayerController {
     }
 
     public void determineTraitor(boolean random) {
+        if (isTraitor())
+            return;
         this.playerRecord = PlayerDataController.initialiseData(player);
         if (playerRecord.lives < 1)
             return;
         if (random && ThreadLocalRandom.current().nextInt(0, 11) != 5)
+        {
+            showTitle("You are NOT a traitor :D", TextColor.GREEN, 5, false);
             return;
+        }
 
+        playerRecord.traitorChecked = true;
         TraitorController traitorController = new TraitorController(playerTypeController.getTeamName(), this);
         traitorController.assign();
         this.playerTypeController = traitorController;
+        PlayerDataController.saveRecord(playerRecord);
     }
 
     public MinecraftServer getServer() {

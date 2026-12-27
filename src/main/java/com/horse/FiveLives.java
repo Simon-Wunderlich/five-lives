@@ -37,6 +37,12 @@ public class FiveLives implements ModInitializer {
 
 		CommandController commandController = new CommandController();
 		commandController.initialise();
+
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			LifecycleController lifecycleController = new LifecycleController(server);
+			lifecycleController.register(scheduler);
+		});
+
 	}
 
 	public static Identifier id(String path) {

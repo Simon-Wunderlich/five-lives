@@ -49,7 +49,7 @@ public class IncentiveController {
 
     private void judgePlaytime(PlayerRecord player) {
         player.totalPlaytime += player.playtime;
-        if (player.playtime < 60) {
+        if (player.playtime < 45) {
             if (player.num_missed_sessions >= 2)
                 player.pendingPunishments += 1;
             else
@@ -64,6 +64,7 @@ public class IncentiveController {
             player.pendingPunishments += 1;
 
         player.playtime = 0;
+        player.traitorChecked = false;
         PlayerDataController.saveRecord(player);
     }
 

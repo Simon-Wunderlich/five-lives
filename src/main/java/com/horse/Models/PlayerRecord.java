@@ -15,6 +15,7 @@ public class PlayerRecord {
     public List<String> pendingRewards = new ArrayList<>();
     public int pendingPunishments = 0;
     public int pendingWarnings = 0;
+    public boolean traitorChecked = false;
 
     public PlayerRecord() {}
 }
