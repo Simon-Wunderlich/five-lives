@@ -21,7 +21,7 @@ public class LifecycleController {
     }
 
     public void register(Scheduler scheduler) {
-        float total_run_hours = 4 / 60f;
+        int total_run_hours = 4;
         scheduler.registerRecurring((_) -> whitelistUsers(), 0, 1);
         scheduler.registerRecurring((_) -> respawnVaults(), 0, 1);
 
